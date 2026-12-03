@@ -89,8 +89,8 @@ dimensions to allow a **direct metric comparison with the experimental results**
 - **Signal Processing Toolbox**
 
 ### Installation
-```bash
-git clone https://github.com/juansuazas/analisis-espectral-chebyshev-matlab.git
+
+git clone https://github.com/juansuazas/jet-instability-growth-rate-matlab.git
 cd analisis-espectral-chebyshev-matlab
 
 Running the Modules
@@ -119,7 +119,7 @@ Theoretical: Spatial Eigenspectrum
 Clean spatial eigenspectrum computed via Chebyshev collocation. The red dot highlights
 the dominant unstable mode used for the theoretical prediction.
 
-Tunable Parameters
+⚙️ Tunable Parameters
 Experimental Module:
 threshLeft / threshRight: Asymmetric binarization thresholds (default: 0.82 / 0.65).
 x_start / x_end: Linear growth-regime window in meters (default: 0.0 to 0.1 m).
@@ -142,6 +142,4 @@ Juan David Suaza Montenegro
 Mechanical Engineering Undergraduate — Universidad del Valle, Cali, Colombia
 📧 juansuazas@gmail.com
 🔗 LinkedIn
-📄 License
-This project is licensed under the MIT License — see LICENSE for details.
 
