@@ -86,6 +86,7 @@ dimensions to allow a **direct metric comparison with the experimental results**
 ### Prerequisites
 - **MATLAB** R2020b or later
 - **Image Processing Toolbox** (Required for Module 1)
+- **Signal Processing Toolbox**
 
 ### Installation
 ```bash
