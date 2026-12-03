@@ -103,12 +103,12 @@ chebyshev_stability_solver
 ## 🖼️ Results
 
 ### Experimental: Wave Envelope & Linear Fit
-<img width="2418" height="1202" alt="Experimental Linear Growth Rate Wave" src="[https://github.com/user-attachments/assets/2d5e4953-1725-4d07-aff6-9794cdc3fdf3](https://github.com/user-attachments/assets/2d5e4953-1725-4d07-aff6-9794cdc3fdf3)" />
+<img width="2418" height="1202" alt="Experimental Linear Growth Rate Wave" src="https://github.com/user-attachments/assets/cb544d48-01c8-489d-947b-75c6dc4ec891" />
 
 *Log-amplitude regression showing the extracted experimental spatial growth rate.*
 
 ### Theoretical: Spatial Eigenspectrum
-<img width="890" height="735" alt="Theoretical Spatial Eigenspectrum" src="[https://github.com/user-attachments/assets/cf2c0d46-2863-4374-a43a-a09b70004b61](https://github.com/user-attachments/assets/cf2c0d46-2863-4374-a43a-a09b70004b61)" />
+<img width="890" height="735" alt="Theorical Spatial Eigenspectrum" src="https://github.com/user-attachments/assets/505a0189-bcac-4451-b152-5e0b4d074e42" />
 
 *Clean spatial eigenspectrum computed via Chebyshev collocation. The red dot highlights the dominant unstable mode used for the theoretical prediction.*
 
