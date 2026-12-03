@@ -1,0 +1,350 @@
+clc
+% Load the high-speed video recorded at 240 fps
+% videoPath = 'water_jet2.mp4'; 
+% v = VideoReader(videoPath);
+
+% Read a representative frame where the instability waves are clearly defined
+% (You can loop through frames or select a specific stable frame)
+% frameNumber = 1000; 
+% rawFrame = read(v, frameNumber); 
+
+clc
+% Load the representative frame where the instability waves are clearly defined.
+% The image must be located in the same folder as this script.
+imagePath = 'frame_instability.png';
+rawFrame = imread(imagePath);
+
+figure; imshow(rawFrame); title('Phase 1: Raw Image Frame');
+
+%% Manually select two points on your physical calibration scale to find pixels per mm
+% (e.g., select a 10 mm tick interval on your background grid)
+fprintf('Click two points on the calibration scale separated by 10 mm...\n');
+figure; imshow(rawFrame);
+[calibX, calibY] = ginput(2);
+close;
+
+pixelDistance = abs(calibY(2) - calibY(1)); % Vertical pixel distance
+physicalDistanceMM = 10; % Known distance in mm
+
+% Pixel-to-millimeter transformation coefficient (mm/pixel)
+C_px = physicalDistanceMM / pixelDistance; 
+fprintf('Calibration Coefficient (C_px): %.4f mm/pixel\n', C_px);
+
+%% --- UPGRADE 1: REGION OF INTEREST (ROI) CROPPING ---
+% Open an interactive window to crop a tight box around ONLY the water jet
+fprintf('Select a rectangular crop box around the water jet (exclude the ruler!)...\n');
+[croppedFrame, roiRect] = imcrop(rawFrame); 
+% Alternatively, hardcode the pixel coordinates once you know them:
+% croppedFrame = rawFrame(:, 1:350, :); % Example: keep only the first 350 column pixels
+
+% Proceed with the grayscale conversion on the cropped area
+grayFrame = rgb2gray(croppedFrame);
+
+
+
+% 1. Find the horizontal midpoint of your cropped grayscale jet image
+[rows, cols] = size(grayFrame);
+midPoint = round(cols / 2);
+
+% 2. Slice the image into left and right halves
+leftHalf  = grayFrame(:, 1:midPoint);
+rightHalf = grayFrame(:, midPoint+1:end);
+
+% 3. Apply custom threshold values to each side
+% (Lower the left threshold so it picks up the fainter/darker left boundary)
+threshLeft  = 0.82; 
+threshRight = 0.65; 
+
+bwLeft  = imbinarize(leftHalf, threshLeft);
+bwRight = imbinarize(rightHalf, threshRight);
+
+
+
+% 4. Stitch the binary pieces back together into a single mask
+bwFrame = [bwLeft, bwRight];
+
+
+
+%% --- UPGRADE 2: VERTICAL MORPHOLOGICAL OPENING ---
+% Create a vertical line structuring element (e.g., 25 pixels tall, 90 degrees)
+se_vertical = strel('line', 25, 90);
+
+% Clean up the mask: 'imopen' removes thin structures that don't match the vertical line
+bwClean = imopen(bwFrame, se_vertical);
+
+% Fill any internal hollow holes inside the water core caused by lighting reflections
+bwClean = imfill(bwClean, 'holes');
+
+% Erase any remaining floating noise blobs smaller than 1000 pixels
+bwClean = bwareaopen(bwClean, 1000);
+
+% 3. Apply Canny edge-detection to isolate jet boundaries
+jetEdges = edge(bwClean, 'Canny');
+
+figure;
+subplot(1,2,1); imshow(bwClean); title('Binarized & Cleaned Core');
+subplot(1,2,2); imshow(jetEdges); title('Phase 3: Isolated Canny Edges');
+%%
+
+% %%
+[numRows, numCols] = size(jetEdges);
+
+% Pre-allocate vectors
+leftBoundary = zeros(numRows, 1);
+rightBoundary = zeros(numRows, 1);
+radiusPixels = zeros(numRows, 1);
+
+% Identify the nozzle exit row index in your cropped/framed window
+nozzleRow = 1; % Adjust if the nozzle lip starts lower in the frame
+
+% Loop through each row to track boundaries
+for x_idx = nozzleRow:numRows
+    rowPixels = find(jetEdges(x_idx, :));
+
+    if length(rowPixels) >= 2
+        leftBoundary(x_idx) = rowPixels(1);      % First active edge pixel
+        rightBoundary(x_idx) = rowPixels(end);   % Last active edge pixel
+
+        % Local radius in pixels
+        radiusPixels(x_idx) = (rightBoundary(x_idx) - leftBoundary(x_idx)) / 2;
+    else
+        radiusPixels(x_idx) = NaN; % Handle rows with broken edges
+    end
+end
+
+
+% Remove unassigned rows before the nozzle exit
+validIndices = nozzleRow:numRows;
+radiusPixels = radiusPixels(validIndices);
+
+% Convert pixel coordinates to physical metric dimensions (meters)
+x_physical = (validIndices - nozzleRow)' * C_px * 1e-3; % Downstream distance in meters
+radius_physical = radiusPixels * C_px * 1e-3;           % Radius in meters
+
+% --- NEW: FILTER OUT ANY ROWS CONTAINING NaN VALUES ---
+% This creates a logical vector that is true ONLY where data is clean
+cleanDataMask = ~isnan(radius_physical); 
+
+% Keep only the clean, non-NaN entries in both vectors
+x_clean = x_physical(cleanDataMask);
+radius_clean = radius_physical(cleanDataMask);
+
+% --- COMPUTE THE DYNAMIC BASELINE USING CLEAN DATA ---
+% Run polyfit on the clean variables so it doesn't break
+p_gravity = polyfit(x_clean, radius_clean, 2);
+
+% Evaluate the baseline trend across your original physical x array 
+% so you can subtract it row-by-row
+R0_dynamic = polyval(p_gravity, x_physical); 
+
+% Phase 4: Compute wave envelope amplitude using the dynamic baseline
+A_x = abs(radius_physical - R0_dynamic);
+
+% Filter out zeroes or negative values (and remaining NaNs) before taking log
+validAmplitudes = (A_x > 0) & (~isnan(A_x));
+x_regression = x_physical(validAmplitudes);
+A_regression = A_x(validAmplitudes);
+
+% Take the natural logarithm of the wave amplitudes
+ln_A = log(A_regression);
+
+%% Phase 5: Advanced Optimization and Clean Plotting
+
+% 1. Recalculate peaks with a safety distance filter to ignore camera noise
+[peakAmplitudes, peakIndices] = findpeaks(A_regression, 'MinPeakDistance', 10);
+x_peaks = x_regression(peakIndices);
+ln_A_peaks = log(peakAmplitudes);
+
+% 2. Define and isolate your true linear instability growth zone window
+x_start = 0.00; % meters
+x_end   = 0.1; % meters
+linearZone = (x_peaks >= x_start) & (x_peaks <= x_end);
+x_linear_fit = x_peaks(linearZone);
+ln_A_linear_fit = ln_A_peaks(linearZone);
+
+% 3. Calculate your highly accurate final spatial growth rate slope
+p_final = polyfit(x_linear_fit, ln_A_linear_fit, 1);
+experimental_alpha_i = -p_final(1);
+fprintf('Experimental Spatial Growth Rate (alpha_i): %.4f m^-1\n', experimental_alpha_i);
+
+% 4. Generate fit lines strictly inside your linear regime window for display
+fitted_x_range = linspace(x_start, x_end, 100);
+fitted_ln_A = polyval(p_final, fitted_x_range);
+
+%% Generate the Professional Report Figure
+figure('Color', 'w');
+
+% Plot ALL raw data points (the grey background oscillations)
+plot(x_regression, ln_A, 'o', 'Color', [0.7 0.7 0.7], 'MarkerSize', 4); hold on;
+
+% Plot the filtered physical wave crests (the envelope peaks)
+plot(x_peaks, ln_A_peaks, 'ro', 'MarkerFaceColor', 'r', 'MarkerSize', 6);
+
+% Plot the final theoretical/experimental linear regression line inside the window
+plot(fitted_x_range, fitted_ln_A, 'b-', 'LineWidth', 2.5);
+
+% Draw visual vertical boundary lines showcasing your selected Linear Regime [x_start, x_end]
+xline(x_start, 'k--', 'LineWidth', 1.2);
+xline(x_end, 'k--', 'LineWidth', 1.2);
+
+% Labeling and formatting updates
+xlabel('Downstream Distance x (m)', 'FontSize', 11, 'FontWeight', 'bold');
+ylabel('Log-Amplitude ln(A(x))', 'FontSize', 11, 'FontWeight', 'bold');
+title('Phase 5: Linear Growth Rate Wave Envelope Fit', 'FontSize', 12, 'FontWeight', 'bold');
+
+legend('Raw Wave Oscillations', ...
+    'Extracted Wave Crests (Peaks)', ...
+    sprintf('Linear Fit (\\alpha_i = %.2f m^{-1})', experimental_alpha_i), ...
+    'Linear Regime Bounds', ...
+    'Location', 'best');
+
+grid on;
+set(gca, 'FontSize', 10, 'LineWidth', 1.1);
+
+% --- CONVERT TO NON-DIMENSIONAL SPATIAL GROWTH RATE ---
+% Define the physical radius of the nozzle/jet entrance in meters
+R_characteristic = 0.005; % 5 mm
+
+% Multiply the dimensional alpha by the characteristic length
+nondimensional_alpha_i = experimental_alpha_i * R_characteristic;
+
+fprintf('Dimensional Growth Rate (alpha_i): %.4f m^-1\n', experimental_alpha_i);
+fprintf('Non-Dimensional Growth Rate (alpha_i^*): %.4f\n', nondimensional_alpha_i);
+
+
+B.	SSA Chebyshev Spectral Method Code
+
+clear; clc; close all;
+
+%% Step 1: Assumptions and Parameters
+%Inviscid, Incompressible, 2D, Single-Phase Flow, Infinitesimal
+%Perturbations, Quasi-parallel flow
+N     = 100;          % Number of Chebyshev collocation points (Matrix size: N+1)
+L     = 10.0;        % Domain mapping scaling factor
+Um    = 0.5;         % Mean velocity (One velocity is stagnant)
+dU    = 0.5;         % Velocity shear half-width (One velocity is stagnant)
+omega = 0.22;        % frequency
+
+%% Step 2: Discretization of the Chebyshev Domain [-1,1]
+j_vec = (0:N)';
+xi = cos(pi * j_vec / N);
+
+
+%% Change of Spatial Differentiation to a Algebraic Calculation with
+%The Chebyshev Differentiation Matrix
+D_xi = zeros(N+1, N+1);
+c = [2; ones(N-1, 1); 2]; 
+
+for i = 1:N+1
+    for k = 1:N+1
+        if i ~= k
+            D_xi(i,k) = (c(i)/c(k)) * ((-1)^(i+k)) / (xi(i) - xi(k));
+        end
+    end
+end
+
+for i = 1:N+1
+    D_xi(i,i) = -sum(D_xi(i, :));
+end
+
+%% Infinite Domain mapping 
+
+y = L * xi ./ sqrt(1 - xi.^2);
+y(1) = 1e6;   
+y(end) = -1e6; 
+
+%The physical differentiation matrices (mapped domain)
+inv_h = (1 - xi.^2).^(1.5) / L;
+M = diag(inv_h);
+
+Dy  = M * D_xi;
+Dy2 = Dy * Dy;
+
+%% Step 3: The Velocity Profile and its Second Spatial Derivative
+U_y  = Um + dU * tanh(y);
+U2_y = -2 * dU * tanh(y) .* (sech(y).^2);
+
+U   = diag(U_y);
+U2  = diag(U2_y);
+
+%% Step 4: The Transformed Rayleigh Equation in the eigenvalue problem
+%And the matrix polynomial operators
+I = eye(N+1);
+Z = zeros(N+1, N+1);
+
+A3 = -U;
+A2 = omega * I;
+A1 = U * Dy2 - U2;
+A0 = -omega * Dy2;
+
+%% Step 5: The boundary conditions (Perturbation decays -> inf from the shear flow layer)
+% Truncate matrices to interior nodes (rows/columns 2 to N) to force phi(1)=0 and phi(end)=0
+A0_int = A0(2:N, 2:N);
+A1_int = A1(2:N, 2:N);
+A2_int = A2(2:N, 2:N);
+A3_int = A3(2:N, 2:N);
+
+N_int = N - 1;
+I_int = eye(N_int);
+Z_int = zeros(N_int, N_int);
+
+%% Step 6: The linearized form of the eigenvalue problem (A*x=alpha*B*x)
+A_comp = [   Z_int,    I_int,    Z_int; ...
+             Z_int,    Z_int,    I_int; ...
+          -A0_int,  -A1_int,  -A2_int ];
+      
+B_comp = [   I_int,    Z_int,    Z_int; ...
+             Z_int,    I_int,    Z_int; ...
+             Z_int,    Z_int,   A3_int ];
+
+% Eigenvalue solver
+alphas = eig(A_comp, B_comp);
+alphas = alphas(isfinite(alphas) & ~isnan(alphas));
+
+% Extract components
+alpha_r = real(alphas);
+alpha_i = imag(alphas);
+
+%% Step 7: Spectrum Plotting, Filtering
+figure('Color', [1 1 1], 'Position', [200, 200, 650, 500]);
+
+% Plot background stable and continuous spectrum modes
+plot(alpha_r, alpha_i, 'ko', 'MarkerSize', 4, 'MarkerFaceColor', [0.7 0.7 0.7], 'MarkerEdgeColor', [0.7 0.7 0.7]);
+hold on; grid on;
+
+% Dynamic filter targeting the unstable spatial shear layer mode
+unstable_idx = find(alpha_r > 0.05 & alpha_r < 1.0 & alpha_i < -0.001 & alpha_i > -0.6);
+
+if ~isempty(unstable_idx)
+    % Isolate the dominant unstable mode (the one with the largest growth rate / lowest negative imag part)
+    [~, sort_idx] = sort(alpha_i(unstable_idx), 'ascend');
+    dom_idx = unstable_idx(sort_idx(1));
+    
+    % Highlight found unstable modes
+    scatter(alpha_r(unstable_idx), alpha_i(unstable_idx), 60, 'r', 'filled', 'MarkerEdgeColor', 'k');
+    
+    % Display Non-Dimensional Theoretical values
+    disp('=================== STABILITY ANALYSIS RESULTS ===================');
+    fprintf('Found %d unstable spatial mode(s).\n', length(unstable_idx));
+    fprintf('Dominant Theoretical Wavenumber (alpha_r^*):         %.4f\n', alpha_r(dom_idx));
+    fprintf('Dominant Theoretical Spatial Growth Rate (alpha_i^*): %.4f\n', alpha_i(dom_idx));
+    
+    % --- DIRECT METRIC SCALE COMPARISON WITH EXPERIMENT ---
+    R_characteristic = 0.005; % R_0 = 0.5 cm from d = 1 cm nozzle geometry
+    alpha_i_physical = alpha_i(dom_idx) / R_characteristic; 
+    
+
+    fprintf('Theoretical Spatial Growth Rate:  %8.4f m^-1\n', alpha_i_physical);
+
+else
+    disp('No physically unstable modes found for these parameters.');
+end
+
+% Plot formatting
+yline(0, 'k--', 'LineWidth', 1.5);
+xlabel('Real(\alpha) [Non-Dimensional Wavenumber]', 'FontSize', 12, 'FontWeight', 'bold');
+ylabel('Imag(\alpha) [Non-Dimensional Spatial Growth Rate]', 'FontSize', 12, 'FontWeight', 'bold');
+title(sprintf('Clean Spatial Eigenspectrum (\\omega = %.2f)', omega), 'FontSize', 14);
+xlim([0, 1.5]);
+ylim([-0.6, 0.4]);
+set(gca, 'FontSize', 11);
