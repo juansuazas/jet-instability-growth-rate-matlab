@@ -12,7 +12,7 @@ footage of a water jet instability experiment.
 
 ---
 
-##  Description
+## 📌 Description
 
 High-speed videos of hydrodynamic instabilities (e.g., Kelvin–Helmholtz or
 Rayleigh–Taylor type) require robust numerical techniques to extract the dominant
@@ -26,3 +26,23 @@ growth rates and wave numbers of the instability. This project:
 
 The implementation is self-contained: the repository includes a sample frame so
 the code can be executed without the original video file.
+
+---
+
+## 🧮 Methodology
+
+| Step | Technique | Tool |
+|------|-----------|------|
+| Input | Frame extraction / image loading | `imread` (MATLAB) |
+| Pre-processing | Grayscale conversion, ROI selection, normalization | MATLAB Image Processing Toolbox |
+| Spectral analysis | Chebyshev polynomial expansion | Custom MATLAB implementation |
+| Post-processing | Mode identification and visualization | MATLAB plotting |
+
+Chebyshev polynomials are used as basis functions due to their superior
+approximation properties on bounded intervals and their clustering behavior near
+boundaries, which is particularly useful for resolving sharp gradients in
+hydrodynamic stability problems.
+
+---
+
+## 📂 Repository Structure
