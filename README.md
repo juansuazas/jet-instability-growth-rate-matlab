@@ -6,15 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status: Academic](https://img.shields.io/badge/Status-Academic%20Project-green)](#)
 
-Academic project developed at **Universidad del Valle** (Cali, Colombia) for the
-*Hydrodynamic Instabilities* elective course. This repository presents a complete 
-workflow to analyze shear flow instabilities, combining an **experimental digital 
-image-processing pipeline** with a **theoretical spectral collocation solver** 
-based on Chebyshev polynomials. 
+Academic project developed at **Universidad del Valle** (Cali, Colombia) for the *Hydrodynamic Instabilities* elective course. This repository presents a complete workflow to analyze shear flow instabilities, combining an **experimental digital image-processing pipeline** with a **theoretical spectral collocation solver** based on Chebyshev polynomials.
 
-The project extracts the experimental spatial growth rate from high-speed footage 
-and compares it directly against the theoretical prediction obtained by solving 
-the linearized Rayleigh equation.
+The project extracts the experimental spatial growth rate from high-speed footage and compares it directly against the theoretical prediction obtained by solving the linearized Rayleigh equation.
 
 ---
 
@@ -23,20 +17,12 @@ the linearized Rayleigh equation.
 The repository is divided into two complementary computational modules:
 
 ### 1. Experimental Module: Image Processing Pipeline
-Converts high-speed footage of a water-jet instability into a quantitative spatial 
-growth-rate measurement. It reconstructs the jet's radial profile from a calibrated 
-frame, isolates the instability wave envelope, and extracts the experimental 
-dimensional and non-dimensional spatial growth rate ($\alpha_i$).
+Converts high-speed footage of a water-jet instability into a quantitative spatial growth-rate measurement. It reconstructs the jet's radial profile from a calibrated frame, isolates the instability wave envelope, and extracts the experimental dimensional and non-dimensional spatial growth rate ($\alpha_i$).
 
 ### 2. Theoretical Module: Chebyshev Spectral Solver
-Solves the inviscid spatial stability problem (Rayleigh equation) for a hyperbolic 
-tangent shear layer. It uses a **Chebyshev spectral collocation method** with an 
-infinite domain mapping to formulate a generalized eigenvalue problem ($A x = \alpha B x$). 
-The solver computes the complex spatial wavenumber $\alpha = \alpha_r + i\alpha_i$ 
-and isolates the dominant unstable mode.
+Solves the inviscid spatial stability problem (Rayleigh equation) for a hyperbolic tangent shear layer. It uses a **Chebyshev spectral collocation method** with an infinite domain mapping to formulate a generalized eigenvalue problem ($A x = \alpha B x$). The solver computes the complex spatial wavenumber $\alpha = \alpha_r + i\alpha_i$ and isolates the dominant unstable mode.
 
-Finally, the theoretical non-dimensional growth rate is scaled to physical 
-dimensions to allow a **direct metric comparison with the experimental results**.
+Finally, the theoretical non-dimensional growth rate is scaled to physical dimensions to allow a **direct metric comparison with the experimental results**.
 
 ---
 
@@ -67,17 +53,18 @@ dimensions to allow a **direct metric comparison with the experimental results**
 ---
 
 ## 📂 Repository Structure
+
+```text
 .
 ├── README.md
-├── image_processing_growth_rate.m # Module 1: Experimental extraction pipeline
-├── chebyshev_stability_solver.m # Module 2: Theoretical Chebyshev solver
-├── frame_instability.png # Input frame for Module 1 (self-contained)
-├── growth_rate_fit.png # Output: Experimental regression plot
-└── eigenspectrum_plot.png # Output: Theoretical spatial eigenspectrum
+├── image_processing_growth_rate.m   # Module 1: Experimental extraction pipeline
+├── chebyshev_stability_solver.m     # Module 2: Theoretical Chebyshev solver
+├── frame_instability.png            # Input frame for Module 1 (self-contained)
+├── growth_rate_fit.png              # Output: Experimental regression plot
+└── eigenspectrum_plot.png           # Output: Theoretical spatial eigenspectrum
+```
 
-
-> **Note:** The original 240 fps source video is not included due to GitHub file-size 
-> limits. The experimental script ships in *image mode* and reads `frame_instability.png`.
+> **Note:** The original 240 fps source video is not included due to GitHub file-size limits. The experimental script ships in *image mode* and reads `frame_instability.png`.
 
 ---
 
@@ -90,56 +77,69 @@ dimensions to allow a **direct metric comparison with the experimental results**
 
 ### Installation
 
+```bash
 git clone https://github.com/juansuazas/jet-instability-growth-rate-matlab.git
-cd analisis-espectral-chebyshev-matlab
+cd jet-instability-growth-rate-matlab
+```
 
-Running the Modules
-Module 1: Experimental Extraction
+### Running the Modules
 
-Image Processing Code MATLAB SSA
+#### Module 1: Experimental Extraction
+Run in the MATLAB Command Window:
+```matlab
+image_processing_growth_rate
+```
+> **Note:** This script is interactive. It will prompt you to click two points for spatial calibration and to draw a crop box around the jet.
 
-Note: This script is interactive. It will prompt you to click two points for spatial
-calibration and to draw a crop box around the jet.
+#### Module 2: Theoretical Solver
+Run in the MATLAB Command Window:
+```matlab
+chebyshev_stability_solver
+```
+> This script is fully automated. It will compute the eigenspectrum, highlight the unstable modes, and print the theoretical dimensional growth rate in the console.
 
-Module 2: Theoretical Solver
+---
 
-SSA Chebyshev Spectral Method Code
+## 🖼️ Results
 
-This script is fully automated. It will compute the eigenspectrum, highlight the
-unstable modes, and print the theoretical dimensional growth rate in the console.
+### Experimental: Wave Envelope & Linear Fit
+<img width="2418" height="1202" alt="Experimental Linear Growth Rate Wave" src="[https://github.com/user-attachments/assets/2d5e4953-1725-4d07-aff6-9794cdc3fdf3](https://github.com/user-attachments/assets/2d5e4953-1725-4d07-aff6-9794cdc3fdf3)" />
 
-🖼️ Results
-Experimental: Wave Envelope & Linear Fit
-<img width="2418" height="1202" alt="Experimental Linear Growth Rate Wave" src="https://github.com/user-attachments/assets/2d5e4953-1725-4d07-aff6-9794cdc3fdf3" />
+*Log-amplitude regression showing the extracted experimental spatial growth rate.*
 
-Log-amplitude regression showing the extracted experimental spatial growth rate.
-Theoretical: Spatial Eigenspectrum
-<img width="890" height="735" alt="Theorical Spatial Eigenspectrum" src="https://github.com/user-attachments/assets/cf2c0d46-2863-4374-a43a-a09b70004b61" />
+### Theoretical: Spatial Eigenspectrum
+<img width="890" height="735" alt="Theoretical Spatial Eigenspectrum" src="[https://github.com/user-attachments/assets/cf2c0d46-2863-4374-a43a-a09b70004b61](https://github.com/user-attachments/assets/cf2c0d46-2863-4374-a43a-a09b70004b61)" />
 
-Clean spatial eigenspectrum computed via Chebyshev collocation. The red dot highlights
-the dominant unstable mode used for the theoretical prediction.
+*Clean spatial eigenspectrum computed via Chebyshev collocation. The red dot highlights the dominant unstable mode used for the theoretical prediction.*
 
-⚙️ Tunable Parameters
-Experimental Module:
-threshLeft / threshRight: Asymmetric binarization thresholds (default: 0.82 / 0.65).
-x_start / x_end: Linear growth-regime window in meters (default: 0.0 to 0.1 m).
-Theoretical Module:
-N: Number of Chebyshev collocation points (default: 100).
-L: Domain mapping scaling factor (default: 10.0).
-Um, dU: Mean velocity and shear half-width for the base flow profile.
-omega: Real frequency for the spatial stability analysis (default: 0.22).
-📝 Notes & Limitations
-Academic Scope: This is a coursework project demonstrating the application of
-spectral methods and image processing to fluid mechanics. It is not a production-grade
-CFD solver.
-Inviscid Assumption: The theoretical solver assumes an inviscid, incompressible
-flow (Rayleigh equation). Viscous effects (Orr-Sommerfeld) are neglected.
-Lighting Compensation: The asymmetric thresholding in the experimental module is
-a heuristic tuned to the specific experimental setup to handle uneven lighting on the
-water jet.
-👤 Author
-Juan David Suaza Montenegro
-Mechanical Engineering Undergraduate — Universidad del Valle, Cali, Colombia
-📧 juansuazas@gmail.com
-🔗 LinkedIn
+---
+
+## ⚙️ Tunable Parameters
+
+### Experimental Module
+- `threshLeft` / `threshRight`: Asymmetric binarization thresholds (default: `0.82` / `0.65`).
+- `x_start` / `x_end`: Linear growth-regime window in meters (default: `0.0` to `0.1` m).
+
+### Theoretical Module
+- `N`: Number of Chebyshev collocation points (default: `100`).
+- `L`: Domain mapping scaling factor (default: `10.0`).
+- `Um`, `dU`: Mean velocity and shear half-width for the base flow profile.
+- `omega`: Real frequency for the spatial stability analysis (default: `0.22`).
+
+---
+
+## 📝 Notes & Limitations
+
+- **Academic Scope:** This is a coursework project demonstrating the application of spectral methods and image processing to fluid mechanics. It is not a production-grade CFD solver.
+- **Inviscid Assumption:** The theoretical solver assumes an inviscid, incompressible flow (Rayleigh equation). Viscous effects (Orr-Sommerfeld) are neglected.
+- **Lighting Compensation:** The asymmetric thresholding in the experimental module is a heuristic tuned to the specific experimental setup to handle uneven lighting on the water jet.
+
+---
+
+## 👤 Author
+
+**Juan David Suaza Montenegro**  
+Mechanical Engineering Undergraduate — Universidad del Valle, Cali, Colombia  
+📧 juansuazas@gmail.com  
+🔗 [LinkedIn](https://www.linkedin.com/in/juan-d-suaza/)
 
